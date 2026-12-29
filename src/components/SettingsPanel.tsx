@@ -12,15 +12,16 @@ import React, { useEffect, useState, type ReactNode } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Settings, X, Power, Mic, Cpu, Info, Check, AlertTriangle, Sparkles, KeyRound, Loader2, Brain, ShieldCheck,
-  Bell, Eye, MonitorSmartphone, Lock, Wrench,
+  Bell, Eye, MonitorSmartphone, Lock, Wrench, SlidersHorizontal,
 } from "lucide-react";
+import { ControlStudio } from "./studio/ControlStudio";
 import type { ABxAGSettings } from "../lib/settingsStore";
 import { api, LOCKED_CAPABILITIES, type AppSettings, type AppSettingsPatch, type Decision, type ModelCatalogue, type PermissionsView, type MessageConfirmationMode } from "../lib/appApi";
 import { ModelSelectorPanel } from "./ModelSelector";
 import { AboutUpdates, UpdatesSection } from "./AboutUpdates";
 import { AlarmPanel } from "./AlarmPanel";
 
-export type SettingsSection = "general" | "ai" | "voice" | "agent" | "overlay" | "privacy" | "presence" | "character" | "system" | "about";
+export type SettingsSection = "general" | "ai" | "voice" | "agent" | "overlay" | "privacy" | "presence" | "character" | "system" | "about" | "control-studio";
 
 interface SettingsPanelProps {
   isOpen: boolean;
@@ -38,6 +39,7 @@ interface SettingsPanelProps {
 }
 
 const SECTIONS: { id: SettingsSection; label: string; icon: typeof Power }[] = [
+  { id: "control-studio", label: "Control Studio", icon: SlidersHorizontal },
   { id: "general", label: "General", icon: Power },
   { id: "ai", label: "AI models & keys", icon: Brain },
   { id: "voice", label: "Voice", icon: Mic },
@@ -475,7 +477,7 @@ export function SettingsPanel({ isOpen, onClose, settings, onChange, appSettings
   const app = appSettings;
   const patch = onAppSettingsChange;
   const accent = themeColor === "crimson" || themeColor === "rose" ? "text-rose-300" : themeColor === "emerald" ? "text-emerald-300" : themeColor === "gold" ? "text-amber-300" : "text-cyan-300";
-  const needsApp = section !== "general" && section !== "about" && section !== "ai" && section !== "privacy";
+  const needsApp = section !== "general" && section !== "about" && section !== "ai" && section !== "privacy" && section !== "control-studio";
 
   return (
     <AnimatePresence>
@@ -514,6 +516,8 @@ export function SettingsPanel({ isOpen, onClose, settings, onChange, appSettings
 
               <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
                 {needsApp && !app && <Loader2 size={16} className="animate-spin text-slate-400" />}
+
+                {section === "control-studio" && <ControlStudio onClose={() => setSection("general")} />}
 
                 {section === "general" && (
                   <div className="space-y-5">
