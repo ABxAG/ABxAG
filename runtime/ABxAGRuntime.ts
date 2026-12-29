@@ -38,6 +38,7 @@ import { appEvents, type AppEvent } from "../shared/appEvents";
 import { createLogger, logHub } from "../shared/logger";
 import { CharacterLibrary } from "./characterLibrary";
 import { PoseStore } from "./poseStore";
+import { ControlStudio } from "../studio";
 
 const log = createLogger("runtime");
 
@@ -54,6 +55,9 @@ export interface RuntimeOptions {
   callAgent: AgentCall;
   getSecret: (name: string) => string | undefined;
   setSecret: (name: string, value: string) => void;
+  deleteSecret?: (name: string) => void;
+  /** app version reported by Control Studio (About / diagnostics). */
+  appVersion?: string;
   /** Persist a durable memory (cognition structured memory). */
   remember: (content: string, kind: "preference" | "semantic" | "episodic", importance: number) => Promise<void>;
   recall: (query: string, limit: number) => Promise<string[]>;
@@ -91,6 +95,7 @@ export class ABxAGRuntime {
   readonly utilities: UtilityScheduler;
   readonly poses: PoseStore;
   readonly characters: CharacterLibrary;
+  readonly studio: ControlStudio;
   private readonly live = new Map<string, LiveVoiceHook>();
   private readonly timers: NodeJS.Timeout[] = [];
   /** External (app-independent) alert for each scheduled alarm. */
@@ -179,6 +184,23 @@ export class ABxAGRuntime {
     );
     this.poses = new PoseStore(dataDir);
     this.characters = new CharacterLibrary();
+    this.studio = new ControlStudio({
+      dataDir,
+      appVersion: options.appVersion || "0.0.0",
+      getSecret: options.getSecret,
+      setSecret: options.setSecret,
+      deleteSecret: options.deleteSecret,
+      notify: (title, body) => this.notify(title, body),
+      runPrompt: async (prompt, purpose) => {
+        const response = await this.router.generate("summarization", {
+          messages: [{ role: "user", parts: [{ type: "text", text: prompt }] }],
+          purpose,
+          maxOutputTokens: 600,
+          temperature: 0.3,
+        }, { role: "background", maxAttempts: 1 });
+        return response.text;
+      },
+    });
   }
 
   async initialize(): Promise<void> {
@@ -191,6 +213,7 @@ export class ABxAGRuntime {
       this.downloads.initialize(),
       this.contacts.initialize(),
       this.poses.initialize(),
+      this.studio.initialize(),
     ]);
     this.missedUtilities = await this.utilities.initialize();
     this.applySettings(this.currentSettings);
@@ -245,6 +268,7 @@ export class ABxAGRuntime {
     this.every(2_000, () => this.presenceTick());
     this.every(3_000, () => this.contextTick());
     this.every(15_000, () => this.social.tick());
+    this.every(30_000, () => void this.studio.tick());
     this.every(5 * 60_000, () => void this.registry.refreshAvailability().catch(() => {}));
     void this.registry.refreshAvailability().catch(() => {});
 
@@ -677,6 +701,9 @@ export class ABxAGRuntime {
     app.get("/api/poses", wrap((req) => this.poses.list(typeof req.query.characterId === "string" ? req.query.characterId : undefined)));
     app.post("/api/poses", wrap((req) => this.poses.save(req.body || {})));
     app.delete("/api/poses/:id", wrap(async (req) => ({ ok: await this.poses.remove(String(req.params.id)) })));
+
+    // Control Studio — unified settings center (providers, routines, skills, MCP)
+    this.studio.registerRoutes(app, wrap);
 
     // developer view
     app.get("/api/debug/state", wrap(() => {

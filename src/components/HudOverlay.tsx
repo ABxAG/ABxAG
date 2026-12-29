@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Activity,
   Mic,
@@ -181,12 +181,12 @@ export function HudOverlay() {
 
   return (
     <div className="flex h-screen w-screen flex-col gap-2 overflow-y-auto bg-slate-950/95 p-3 text-slate-100">
-      <header className="flex items-center justify-between" style={{ WebkitAppRegion: "drag" }}>
+      <header className="flex items-center justify-between" style={{ WebkitAppRegion: "drag" } as CSSProperties}>
         <div className="flex items-center gap-2">
           <span className={`h-2 w-2 rounded-full ${connection === "listening" || connection === "speaking" ? "bg-emerald-400 animate-pulse" : "bg-slate-500"}`} />
           <span className="font-mono text-[11px] tracking-[0.3em] text-white/70">ABxAG HUD</span>
         </div>
-        <div className="flex items-center gap-1" style={{ WebkitAppRegion: "no-drag" }}>
+        <div className="flex items-center gap-1" style={{ WebkitAppRegion: "no-drag" } as CSSProperties}>
           <button type="button" onClick={() => hudBridge()?.showMain?.()} title="Open ABxAG"
             className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 font-mono text-[10px] text-slate-300 hover:bg-white/10 cursor-pointer">APP</button>
           <button type="button" onClick={() => hudBridge()?.close?.()} title="Hide overlay (Ctrl+Alt+O to bring back)" aria-label="Hide overlay"

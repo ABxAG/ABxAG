@@ -739,6 +739,14 @@ async function startServer() {
     callAgent: (tool, args, signal) => callDesktopAgent(tool, args, signal),
     getSecret: (name) => (name === "provider:gemini" ? getGeminiApiKey() : secretStore.get(name)),
     setSecret: (name, value) => (name === "provider:gemini" ? setGeminiApiKey(value) : secretStore.set(name, value)),
+    deleteSecret: (name) => (name === "provider:gemini" ? clearGeminiApiKey() : secretStore.delete(name)),
+    appVersion: (() => {
+      try {
+        return String((JSON.parse(fs.readFileSync(path.join(process.env.ABxAG_APP_ROOT || process.cwd(), "package.json"), "utf-8")) as { version?: string }).version || "0.0.0");
+      } catch {
+        return "0.0.0";
+      }
+    })(),
     remember: async (content, kind, importance) => {
       await cognition.memories.add({ kind, content, tags: ["agent"], confidence: 0.8, importance, source: "agent" });
     },
