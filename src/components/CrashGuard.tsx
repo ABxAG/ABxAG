@@ -7,7 +7,24 @@
 import React from 'react';
 
 const KEY = 'abxag:crash-reloads';
-const Base = (React as unknown as { Component: new (props: unknown) => { props: { children?: unknown }; state: { failed: boolean; message?: string; attempts?: number }; setState(s: { failed: boolean; message?: string; attempts?: number }): void } }).Component;
+
+interface CrashGuardState {
+  failed: boolean;
+  message?: string;
+  attempts?: number;
+}
+
+// This project runs without @types/react, so React resolves to `any`. Type just
+// enough of the error-boundary base class for the JSX element check to accept it.
+const Base = (React as unknown as {
+  Component: new (props: { children?: unknown }, context?: unknown) => {
+    props: { children?: unknown };
+    state: CrashGuardState;
+    context: unknown;
+    setState: (...args: any[]) => void;
+    forceUpdate: () => void;
+  };
+}).Component;
 
 function recentReloads(): number[] {
   try {
@@ -19,9 +36,9 @@ function recentReloads(): number[] {
 }
 
 export class CrashGuard extends Base {
-  state = { failed: false, message: "", attempts: 0 };
+  state: CrashGuardState = { failed: false, message: "", attempts: 0 };
 
-  static getDerivedStateFromError(error: unknown): { failed: boolean; message: string; attempts: number } {
+  static getDerivedStateFromError(error: unknown): CrashGuardState {
     return {
       failed: true,
       message: error instanceof Error ? error.message.slice(0, 300) : String(error).slice(0, 300),
@@ -41,9 +58,9 @@ export class CrashGuard extends Base {
     window.setTimeout(() => window.location.reload(), 1_500);
   }
 
-  render(): unknown {
+  render(): any {
     if (!this.state.failed) return this.props.children;
-    const state = this.state as { failed: boolean; message?: string; attempts?: number };
+    const state = this.state;
     return (
       <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a0f', color: '#cbd5e1', fontFamily: 'system-ui, sans-serif', fontSize: 14, flexDirection: 'column', gap: 12, padding: 24, textAlign: 'center' }}>
         <div>ABxAG hit a problem and is reloading…</div>
