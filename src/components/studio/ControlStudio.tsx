@@ -6,6 +6,7 @@
  * API keys and MCP environment values are write-only (masked, never read back).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   Activity, AlertTriangle, Bell, Brain, Check, Database, Download, Eye, FileText, Info, Keyboard,
   KeyRound, Loader2, Lock, Mic, Monitor, Pause, Play, Plug, Plus, Power, RefreshCw, Search, Server,
@@ -94,7 +95,7 @@ function ToggleRow({ label, description, checked, onChange }: { label: string; d
 const inputClass = "rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 text-[11px] text-white outline-none focus:border-cyan-400/50";
 
 function TextRow({ label, description, value, onChange, placeholder, type = "text", width = "w-56" }: {
-  label: string; description?: string; value: string | number; onChange: (v: string) => void; placeholder?: string; type?: string; width?: string;
+  key?: string | number; label: string; description?: string; value: string | number; onChange: (v: string) => void; placeholder?: string; type?: string; width?: string;
 }) {
   return (
     <Row label={label} description={description}>
@@ -137,7 +138,7 @@ function Note({ children }: { children: ReactNode }) {
   </p>;
 }
 
-function Badge({ tone, children }: { tone: "ok" | "warn" | "bad" | "muted"; children: ReactNode }) {
+function Badge({ tone, children }: { key?: string | number; tone: "ok" | "warn" | "bad" | "muted"; children: ReactNode }) {
   const cls = tone === "ok" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200"
     : tone === "warn" ? "border-amber-400/30 bg-amber-400/10 text-amber-200"
     : tone === "bad" ? "border-rose-400/30 bg-rose-400/10 text-rose-200"
@@ -252,8 +253,12 @@ export function ControlStudio({ onClose }: ControlStudioProps) {
     }
   }, []);
 
+  // The portal escapes the Settings dialog's transformed container so the
+  // studio really covers the whole window instead of only the side panel.
+  const overlay = (node: ReactNode) => createPortal(node, document.body);
+
   if (!snapshot) {
-    return (
+    return overlay(
       <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 backdrop-blur-xl" role="dialog" aria-modal="true" aria-label="ABxAG Control Studio">
         <div className="flex flex-col items-center gap-3 text-slate-400">
           {error ? <AlertTriangle size={22} className="text-rose-300" /> : <Loader2 size={22} className="animate-spin" />}
@@ -263,13 +268,13 @@ export function ControlStudio({ onClose }: ControlStudioProps) {
             <button type="button" className={tinyBtn()} onClick={onClose}>Close</button>
           </>}
         </div>
-      </div>
+      </div>,
     );
   }
 
   const { config, providers, routines, skills, mcp, status } = snapshot;
 
-  return (
+  return overlay(
     <div className="fixed inset-0 z-[70] flex flex-col bg-[#020206]/97 backdrop-blur-2xl" role="dialog" aria-modal="true" aria-label="ABxAG Control Studio">
       {/* header */}
       <header className="flex items-center gap-3 border-b border-white/10 px-5 py-3">
@@ -349,7 +354,7 @@ export function ControlStudio({ onClose }: ControlStudioProps) {
           {toast}
         </div>
       )}
-    </div>
+    </div>,
   );
 }
 
@@ -492,6 +497,7 @@ const DEFAULT_URLS: Record<StudioProvider["kind"], string> = {
 };
 
 function ProviderCard({ provider, busy, run, reload }: {
+  key?: string | number;
   provider: StudioProvider; busy: boolean;
   run: (task: () => Promise<unknown>, success?: string) => Promise<void>;
   reload: () => Promise<void>;
